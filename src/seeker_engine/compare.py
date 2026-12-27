@@ -2,18 +2,11 @@ from __future__ import annotations
 
 from decimal import Decimal
 
-from .models import TROY_OZ_TO_G, to_decimal, require_positive
+from .models import require_positive
 
 
-def compare_divisibility(
-    evaluation_a: dict,
-    evaluation_b: dict,
-) -> dict:
-    """Compare delivered cost normalized per 100g of fine metal.
-
-    Both evaluations must have complete delivered costs and contain the same metal.
-    The cost difference is descriptive; it does not decide which format is preferable.
-    """
+def compare_divisibility(evaluation_a: dict, evaluation_b: dict) -> dict:
+    """Compare delivered cost normalized per 100g of fine metal."""
     econ_a = evaluation_a["economics"]
     econ_b = evaluation_b["economics"]
     if econ_a["metal"] != econ_b["metal"]:
@@ -22,13 +15,13 @@ def compare_divisibility(
         "delivered_cost_is_complete"
     ):
         raise ValueError("Both options need a complete delivered cost.")
+
     fine_g_a = Decimal(econ_a["total_fine_g"])
     fine_g_b = Decimal(econ_b["total_fine_g"])
     cost_a = Decimal(econ_a["delivered_cost_usd"])
-    cost_b = Decimal(econ_b["delivered_cost_usd"]
+    cost_b = Decimal(econ_b["delivered_cost_usd"])
     require_positive(fine_g_a, "option_a total_fine_g")
     require_positive(fine_g_b, "option_b total_fine_g")
-
 
     normalized_a = (cost_a / fine_g_a * Decimal("100")).quantize(Decimal("0.01"))
     normalized_b = (cost_b / fine_g_b * Decimal("100")).quantize(Decimal("0.01"))

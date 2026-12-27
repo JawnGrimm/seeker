@@ -24,15 +24,7 @@ def evaluate_sales_tax(
     taxable_base_usd: Decimal,
     local_city: str = "",
 ) -> TaxRuleResult:
-    """Classify tax treatment from configured law; never invent a local rate.
-
-    Kansas treatment is intentionally narrow:
-    - gold and silver coins are specifically exempt;
-    - qualifying bullion bars/ingots and bullion medallions of the four
-      listed precious metals are exempt;
-    - platinum/palladium coins are sent for review rather than inferred;
-    - non-exempt products require a separately sourced destination rate.
-    """
+    """Classify tax treatment from configured law; never invent a local rate."""
     state_code = state.upper().strip()
     base = to_decimal(taxable_base_usd, "taxable_base_usd")
     require_nonnegative(base, "taxable_base_usd")
@@ -41,14 +33,9 @@ def evaluate_sales_tax(
     if state_code == "KS":
         statutory_ref = "K.S.A. 79-3606(mmmm); Kansas DOR Notice 19-02"
         effective_date = "2019-07-01"
-        exempt_classes: set[str] = {
-            "gold_coin",
-            "silver_coin",
-            "gold_bullion_bar",
-            "silver_bullion_bar",
-            "platinum_bullion_bar",
-            "palladium_bullion_bar",
-            "medallion_bullion",
+        exempt_classes = {
+            "gold_coin", "silver_coin", "gold_bullion_bar", "silver_bullion_bar",
+            "platinum_bullion_bar", "palladium_bullion_bar", "medallion_bullion",
         }
         if product_class in exempt_classes:
             return TaxRuleResult(
@@ -93,7 +80,7 @@ def evaluate_sales_tax(
         )
 
     return TaxRuleResult(
-        jurisdiction:locality,
+        jurisdiction=locality,
         classification="REVIEW_REQUIRED",
         estimated_tax_rate=None,
         estimated_tax_usd=None,
