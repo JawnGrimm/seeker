@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Deterministic evaluation for physical precious-metal acquisitions"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Proprietary / All rights reserved" }
+license = "LicenseRef-Proprietary"
 authors = [{ name = "SEEKER contributors" }]
 dependencies = []
 

@@ -6,6 +6,11 @@ from decimal import Decimal, ROUND_CEILING
 from .models import MoneyLike, to_decimal, require_nonnegative, require_positive
 
 
+def _currency(value: Decimal) -> str:
+    """Return a stable two-decimal currency representation."""
+    return format(value.quantize(Decimal("0.01")), "f")
+
+
 @dataclass(frozen=True)
 class AccumulationPlanner:
     monthly_gold_usd: Decimal
@@ -54,10 +59,10 @@ class AccumulationPlanner:
 
         return {
             "metal_fund": metal,
-            "available_fund_usd": format(fund, "f"),
-            "target_delivered_cost_usd": format(target, "f"),
+            "available_fund_usd": _currency(fund),
+            "target_delivered_cost_usd": _currency(target),
             "ready_to_acquire": shortfall == 0,
-            "shortfall_usd": format(shortfall, "f"),
+            "shortfall_usd": _currency(shortfall),
             "est_additional_months": months_needed,
             "rule_note": (
                 "Never force an acquisition simply because a month has ended."
