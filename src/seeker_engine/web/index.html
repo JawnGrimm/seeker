@@ -94,7 +94,7 @@ form.addEventListener('submit',async event=>{
   const categories=[...document.querySelectorAll('#categories input:checked')].map(x=>x.value);
   const goals=lines(String(data.get('goals')||''));
   const constraints=lines(String(data.get('constraints')||''));
-  const payload={amount:String(data.get('amount')),currency:String(data.get('currency')),every:Number(data.get('every')),unit:String(data.get('unit')),goals,preferred_categories:categories,constraints,immediate_objective:String(data.get('immediate')||''),existing_collection_context:String(data.get('collection')||'')};
+  const payload={amount:String(data.get('amount')),currency:String(data.get('currency')),every:String(data.get('unit'))==='once'?1:Number(data.get('every')),unit:String(data.get('unit')),goals,preferred_categories:categories,constraints,immediate_objective:String(data.get('immediate')||''),existing_collection_context:String(data.get('collection')||'')};
   try{
     const response=await fetch('/api/strategy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     const body=await response.json();
