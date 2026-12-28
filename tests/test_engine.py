@@ -189,9 +189,32 @@ class ComparisonAndPlannerTests(unittest.TestCase):
             ),
             now=NOW,
         )
+
+        # The comparator is tested with explicit, deterministic tax-provider
+        # results. This is test data, not a tax rule embedded in SEEKER.
+        for evaluation in (a, b):
+            economics = evaluation["economics"]
+            pretax = D(economics["pretax_delivered_usd"])
+            simulated_tax = (pretax * D("0.05")).quantize(D("0.01"))
+            delivered = pretax + simulated_tax
+            economics.update({
+                "tax_jurisdiction": "TEST-JURISDICTION",
+                "tax_classification": "TAXABLE",
+                "estimated_tax_rate": "0.05",
+                "estimated_tax_usd": format(simulated_tax, "f"),
+                "delivered_cost_usd": format(delivered, "f"),
+                "delivered_cost_is_complete": True,
+            })
+
         result = compare_divisibility(a, b)
         self.assertEqual(result["metal"], "gold")
         self.assertEqual(result["option_a_delivered_cost_per_100g_usd"], result["option_b_delivered_cost_per_100g_usd"])
+
+    def test_divisibility_rejects_unresolved_delivered_cost(self):
+        a = evaluate_listing(listing(), now=NOW)
+        b = evaluate_listing(listing(quantity=2), now=NOW)
+        with self.assertRaisesRegex(ValueError, "complete delivered cost"):
+            compare_divisibility(a, b)
 
     def test_divisibility_requires_same_metal(self):
         a = evaluate_listing(listing(), now=NOW)
