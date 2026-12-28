@@ -122,12 +122,16 @@ def evaluate_listing(
     merchandise_subtotal = listing.unit_price_usd * listing.quantity
     pretax_delivered = merchandise_subtotal + listing.shipping_usd + listing.payment_fee_usd
     tax = evaluate_sales_tax(
-        state=listing.destination_state, product_class=listing.product_class,
-        taxable_base_usd=pretax_delivered, local_city=listing.destination_city,
+        postal_code=listing.destination_zip, product_class=listing.product_class,
+        taxable_base_usd=pretax_delivered,
     )
     tax_known = tax.classification == "EXEMPT" or tax.estimated_tax_usd is not None
     delivered_cost = pretax_delivered + (tax.estimated_tax_usd or Decimal("0")) if tax_known else None
     delivered_per_oz = delivered_cost / total_fine_oz if delivered_cost is not None else None
+    pretax_premium_pct = (
+        (pretax_delivered - fine_spot_value) / fine_spot_value * Decimal("100")
+        if fine_spot_value > 0 else None
+    )
     premium_pct = (
         (delivered_cost - fine_spot_value) / fine_spot_value * Decimal("100")
         if delivered_cost is not None and fine_spot_value > 0 else None
@@ -169,19 +173,30 @@ def evaluate_listing(
     # Gate 2: Exact delivered economics; missing statutory rate remains pending, not zero.
     g2_status = "PASS"
     g2_reasons: list[str] = []
-    if delivered_cost is None:
+    ceiling = rules.max_premium_pct_by_class.get(listing.product_class)
+    if ceiling is None:
         g2_status = "PENDING"
-        g2_reasons.append("A destination tax rate/classification is needed before delivered cost can be finalized.")
+        g2_reasons.append(f"No premium ceiling is configured for {listing.product_class}.")
+    elif pretax_premium_pct is not None and pretax_premium_pct > ceiling:
+        # Tax can increase acquisition cost, never reduce this pre-tax lower bound.
+        # Therefore an excessive pre-tax premium is already a conclusive failure.
+        g2_status = "FAIL"
+        g2_reasons.append(
+            f"Pre-tax premium lower bound {pretax_premium_pct:.2f}% already exceeds "
+            f"the {ceiling:.2f}% ceiling; destination tax cannot make it compliant."
+        )
+    elif delivered_cost is None:
+        g2_status = "PENDING"
+        g2_reasons.append(
+            f"Pre-tax premium lower bound {pretax_premium_pct:.2f}% does not exceed "
+            f"the {ceiling:.2f}% ceiling, but destination tax is unresolved; "
+            "the final delivered premium cannot yet pass."
+        )
+    elif premium_pct is not None and premium_pct > ceiling:
+        g2_status = "FAIL"
+        g2_reasons.append(f"Delivered premium {premium_pct:.2f}% exceeds the {ceiling:.2f}% ceiling.")
     else:
-        ceiling = rules.max_premium_pct_by_class.get(listing.product_class)
-        if ceiling is None:
-            g2_status = "PENDING"
-            g2_reasons.append(f"No premium ceiling is configured for {listing.product_class}.")
-        elif premium_pct is not None and premium_pct > ceiling:
-            g2_status = "FAIL"
-            g2_reasons.append(f"Delivered premium {premium_pct:.2f}% exceeds the {ceiling:.2f}% ceiling.")
-        else:
-            g2_reasons.append(f"Delivered premium {premium_pct:.2f}% is within the configured ceiling.")
+        g2_reasons.append(f"Delivered premium {premium_pct:.2f}% is within the configured ceiling.")
     if tax.classification == "TAXABLE":
         g2_reasons.append("Product is not covered by the configured exemption; destination tax rate is required.")
     elif tax.classification == "REVIEW_REQUIRED" and not rules.allow_tax_review_items:
@@ -272,6 +287,8 @@ def evaluate_listing(
             "shipping_usd": money(listing.shipping_usd),
             "payment_fee_usd": money(listing.payment_fee_usd),
             "pretax_delivered_usd": money(pretax_delivered),
+            "destination_zip": tax.postal_code,
+            "tax_jurisdiction": tax.jurisdiction,
             "tax_classification": tax.classification,
             "estimated_tax_rate": money(tax.estimated_tax_rate),
             "estimated_tax_usd": money(tax.estimated_tax_usd),
@@ -280,6 +297,7 @@ def evaluate_listing(
             "delivered_cost_usd": money(delivered_cost),
             "delivered_cost_is_complete": delivered_cost is not None,
             "delivered_per_fine_oz_usd": money(delivered_per_oz),
+            "pre_tax_acquisition_premium_pct": money(pretax_premium_pct),
             "acquisition_premium_pct": money(premium_pct),
             "dealer_buyback_total_usd": money(buyback_total),
             "dealer_buyback_observed_at": listing.dealer_buyback_observed_at.isoformat() if usable_buyback is not None and listing.dealer_buyback_observed_at else None,

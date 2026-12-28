@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Literal, Mapping, Optional
+import re
 
 TROY_OZ_TO_G = Decimal("31.1034768")
 MoneyLike = Decimal | str | int
@@ -194,8 +195,7 @@ class ListingCandidate:
     spot_observed_at: datetime
     checkout_confirmed: bool
     dealer: DealerEvidence
-    destination_state: str = "KS"
-    destination_city: str = "Wichita"
+    destination_zip: str
     in_strategic_scope: bool = True
     strategic_note: str = "Matches indefinite accumulation objective."
     source_label: str = "manual_input"
@@ -266,8 +266,11 @@ class ListingCandidate:
             isinstance(self.est_ship_days, bool) or not isinstance(self.est_ship_days, int) or self.est_ship_days < 0
         ):
             raise ValueError("est_ship_days must be a nonnegative integer or None.")
-        if not self.destination_state.strip() or not self.destination_city.strip():
-            raise ValueError("Destination state and city cannot be blank.")
+        if not isinstance(self.destination_zip, str):
+            raise TypeError("destination_zip must be a string so leading zeros are preserved.")
+        if not re.fullmatch(r"\d{5}(?:-\d{4})?", self.destination_zip.strip()):
+            raise ValueError("destination_zip must be a 5-digit ZIP code or ZIP+4.")
+        object.__setattr__(self, "destination_zip", self.destination_zip.strip())
         if not self.source_label.strip():
             raise ValueError("source_label cannot be blank.")
 

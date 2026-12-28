@@ -41,7 +41,7 @@ def listing(**overrides):
         dealer_buyback_per_unit_usd=None, dealer_buyback_observed_at=None,
         spot_price_usd_per_oz=D("3600"), listing_observed_at=NOW,
         spot_observed_at=NOW, checkout_confirmed=True, dealer=evidence(),
-        destination_state="KS", destination_city="Wichita",
+        destination_zip="67202",
         source_label="unit-test", source_url="https://example.invalid/listing",
     )
     values.update(overrides)
@@ -71,40 +71,37 @@ class InputValidationTests(unittest.TestCase):
 
 
 class TaxTests(unittest.TestCase):
-    def test_kansas_gold_silver_coins_are_exempt_without_minimum(self):
-        result = evaluate_sales_tax("KS", "gold_coin", D("10"))
-        self.assertEqual(result.classification, "EXEMPT")
-        self.assertEqual(result.estimated_tax_usd, D("0"))
-
-    def test_qualifying_ks_platinum_bullion_bar_is_exempt(self):
-        self.assertEqual(
-            evaluate_sales_tax("KS", "platinum_bullion_bar", D("1000")).classification,
-            "EXEMPT",
-        )
-
-    def test_platinum_coin_requires_review(self):
-        result = evaluate_sales_tax("KS", "platinum_coin", D("1000"))
+    def test_zip_tax_resolution_is_pending_without_provider(self):
+        result = evaluate_sales_tax("67202", "gold_coin", D("10"))
+        self.assertEqual(result.postal_code, "67202")
+        self.assertIsNone(result.jurisdiction)
         self.assertEqual(result.classification, "REVIEW_REQUIRED")
         self.assertIsNone(result.estimated_tax_usd)
 
-    def test_nonexempt_product_does_not_get_guessed_wichita_rate(self):
-        result = evaluate_sales_tax("KS", "jewelry", D("1000"))
-        self.assertEqual(result.classification, "TAXABLE")
-        self.assertIsNone(result.estimated_tax_rate)
-        self.assertIsNone(result.estimated_tax_usd)
+    def test_leading_zero_zip_is_preserved(self):
+        result = evaluate_sales_tax("00501", "silver_coin", D("10"))
+        self.assertEqual(result.postal_code, "00501")
 
-    def test_unknown_state_requires_review(self):
-        self.assertEqual(
-            evaluate_sales_tax("XX", "gold_coin", D("1000")).classification,
-            "REVIEW_REQUIRED",
-        )
+    def test_zip_plus_four_is_accepted(self):
+        result = evaluate_sales_tax("00501-1234", "gold_coin", D("10"))
+        self.assertEqual(result.postal_code, "00501-1234")
+
+    def test_invalid_zip_is_rejected(self):
+        with self.assertRaises(ValueError):
+            evaluate_sales_tax("Wichita", "gold_coin", D("10"))
+
+    def test_non_string_zip_is_rejected(self):
+        with self.assertRaises(TypeError):
+            evaluate_sales_tax(501, "gold_coin", D("10"))
 
 
 class EvaluationTests(unittest.TestCase):
-    def test_verified_qualifying_coin_can_pass(self):
+    def test_unresolved_destination_zip_prevents_false_tax_exemption(self):
         result = evaluate_listing(listing(), now=NOW)
-        self.assertEqual(result["final_determination"], "WITHIN_BUYING_RULES")
-        self.assertEqual(result["economics"]["tax_classification"], "EXEMPT")
+        self.assertEqual(result["final_determination"], "PENDING_VERIFICATION")
+        self.assertEqual(result["economics"]["tax_classification"], "REVIEW_REQUIRED")
+        self.assertEqual(result["economics"]["destination_zip"], "67202")
+        self.assertIsNone(result["economics"]["delivered_cost_usd"])
 
     def test_integrity_failure_cannot_be_overridden_by_price(self):
         result = evaluate_listing(listing(integrity_verified_spec=False), now=NOW)
@@ -192,9 +189,32 @@ class ComparisonAndPlannerTests(unittest.TestCase):
             ),
             now=NOW,
         )
+
+        # The comparator is tested with explicit, deterministic tax-provider
+        # results. This is test data, not a tax rule embedded in SEEKER.
+        for evaluation in (a, b):
+            economics = evaluation["economics"]
+            pretax = D(economics["pretax_delivered_usd"])
+            simulated_tax = (pretax * D("0.05")).quantize(D("0.01"))
+            delivered = pretax + simulated_tax
+            economics.update({
+                "tax_jurisdiction": "TEST-JURISDICTION",
+                "tax_classification": "TAXABLE",
+                "estimated_tax_rate": "0.05",
+                "estimated_tax_usd": format(simulated_tax, "f"),
+                "delivered_cost_usd": format(delivered, "f"),
+                "delivered_cost_is_complete": True,
+            })
+
         result = compare_divisibility(a, b)
         self.assertEqual(result["metal"], "gold")
         self.assertEqual(result["option_a_delivered_cost_per_100g_usd"], result["option_b_delivered_cost_per_100g_usd"])
+
+    def test_divisibility_rejects_unresolved_delivered_cost(self):
+        a = evaluate_listing(listing(), now=NOW)
+        b = evaluate_listing(listing(quantity=2), now=NOW)
+        with self.assertRaisesRegex(ValueError, "complete delivered cost"):
+            compare_divisibility(a, b)
 
     def test_divisibility_requires_same_metal(self):
         a = evaluate_listing(listing(), now=NOW)
