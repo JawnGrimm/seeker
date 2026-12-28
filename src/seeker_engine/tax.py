@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from decimal import Decimal
+import re
 from typing import Optional
 
 from .models import ProductClass, TaxClassification, to_decimal, require_nonnegative
@@ -9,7 +10,8 @@ from .models import ProductClass, TaxClassification, to_decimal, require_nonnega
 
 @dataclass(frozen=True)
 class TaxRuleResult:
-    jurisdiction: str
+    postal_code: str
+    jurisdiction: Optional[str]
     classification: TaxClassification
     estimated_tax_rate: Optional[Decimal]
     estimated_tax_usd: Optional[Decimal]
@@ -19,75 +21,37 @@ class TaxRuleResult:
 
 
 def evaluate_sales_tax(
-    state: str,
+    postal_code: str,
     product_class: ProductClass,
     taxable_base_usd: Decimal,
-    local_city: str = "",
 ) -> TaxRuleResult:
-    """Classify tax treatment from configured law; never invent a local rate."""
-    state_code = state.upper().strip()
+    """Return a conservative unresolved result until a ZIP-based tax provider is configured.
+
+    The core engine deliberately contains no state, city, county, or ZIP-specific
+    tax assumptions. A future jurisdiction provider must resolve the destination
+    ZIP and return dated, sourced product-specific tax treatment.
+    """
+    if not isinstance(postal_code, str):
+        raise TypeError("postal_code must be a string so leading zeros are preserved.")
+    normalized_zip = postal_code.strip()
+    if not re.fullmatch(r"\d{5}(?:-\d{4})?", normalized_zip):
+        raise ValueError("postal_code must be a 5-digit ZIP code or ZIP+4.")
+
     base = to_decimal(taxable_base_usd, "taxable_base_usd")
     require_nonnegative(base, "taxable_base_usd")
-    locality = f"{local_city}, {state_code}" if local_city else state_code
-
-    if state_code == "KS":
-        statutory_ref = "K.S.A. 79-3606(mmmm); Kansas DOR Notice 19-02"
-        effective_date = "2019-07-01"
-        exempt_classes = {
-            "gold_coin", "silver_coin", "gold_bullion_bar", "silver_bullion_bar",
-            "platinum_bullion_bar", "palladium_bullion_bar", "medallion_bullion",
-        }
-        if product_class in exempt_classes:
-            return TaxRuleResult(
-                jurisdiction=locality,
-                classification="EXEMPT",
-                estimated_tax_rate=Decimal("0"),
-                estimated_tax_usd=Decimal("0"),
-                statutory_ref=statutory_ref,
-                effective_date=effective_date,
-                notes=(
-                    "Qualifying Kansas precious-metal coin/bullion category. "
-                    "No $1,000 purchase threshold is applied. Verify that the "
-                    "specific item meets the statutory product definition."
-                ),
-            )
-        if product_class in {"platinum_coin", "palladium_coin", "foil_note"}:
-            return TaxRuleResult(
-                jurisdiction=locality,
-                classification="REVIEW_REQUIRED",
-                estimated_tax_rate=None,
-                estimated_tax_usd=None,
-                statutory_ref=statutory_ref,
-                effective_date=effective_date,
-                notes=(
-                    "Do not infer exemption from the Kansas coin exemption for "
-                    "platinum/palladium coins, or from bullion treatment for foil notes. "
-                    "Obtain product-specific classification."
-                ),
-            )
-        return TaxRuleResult(
-            jurisdiction=locality,
-            classification="TAXABLE",
-            estimated_tax_rate=None,
-            estimated_tax_usd=None,
-            statutory_ref=statutory_ref,
-            effective_date=effective_date,
-            notes=(
-                "No precious-metal exemption is assumed for this product class. "
-                "A current destination-specific rate and taxable-base rule are required; "
-                "the engine will not substitute a hard-coded Wichita rate."
-            ),
-        )
 
     return TaxRuleResult(
-        jurisdiction=locality,
+        postal_code=normalized_zip,
+        jurisdiction=None,
         classification="REVIEW_REQUIRED",
         estimated_tax_rate=None,
         estimated_tax_usd=None,
-        statutory_ref="UNCONFIGURED_JURISDICTION",
+        statutory_ref="NO_DESTINATION_TAX_PROVIDER_CONFIGURED",
         effective_date="N/A",
         notes=(
-            f"Tax rules for '{state_code}' are not configured. Verify primary "
-            "state and local sources before relying on a delivered-cost comparison."
+            f"Destination ZIP {normalized_zip} has not been resolved to a "
+            "verified tax jurisdiction. No state or local tax rule is assumed. "
+            "A ZIP-based jurisdiction lookup and current product-specific tax "
+            "source are required before calculating a complete delivered cost."
         ),
     )
