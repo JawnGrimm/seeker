@@ -1,0 +1,55 @@
+# SEEKER
+
+SEEKER is a deterministic acquisition-evaluation engine for people buying and personally possessing physical precious metals.
+
+It evaluates a candidate listing against explicit product-integrity, acquisition-economics, counterparty, liquidity/recognition, and strategic-scope rules. It is not a brokerage, trading system, portfolio tracker, dealer marketplace, or substitute for tax/legal advice.
+
+## Foundation Hardening
+
+This milestone provides:
+- A Python package with separated models, tax classification, evaluation, divisibility comparison, and accumulation planning.
+- Decimal-first monetary arithmetic; floats and booleans are rejected for money/weight fields.
+- Explicit validation for quantities, product/metal combinations, timestamps, and evidence.
+- Independent listing, spot, and buyback quote timestamps.
+- Conservative determinations: WITHIN_BUYING_RULES, PENDING_VERIFICATION, or OUTSIDE_BUYING_RULES.
+- A five-gate audit trail; no good price can override a failed integrity or counterparty gate.
+- Unit tests using Python's standard library.
+
+Live dealer ingestion, checkout automation, a historical database, a web UI, alerts, and production destination tax-rate resolution are intentionally outside this milestone.
+
+## Requirements and local use
+
+Python 3.11 or newer; no runtime third-party dependencies.
+
+\`\`\`bash
+python -m pip install --editable .
+python -m unittest discover -s tests -v
+\`\`\`
+
+Money-like inputs must be Decimal, string, or integer. Floats are rejected to avoid binary floating-point drift.
+
+## Evaluation semantics
+
+- WITHIN_BUYING_RULES: every configured gate passes on the evidence available.
+- PENDING_VERIFICATION: no gate fails, but one or more facts remain unverified or incomplete.
+- OUTSIDE_BUYING_RULES: at least one hard gate fails.
+
+A passing determination means only that a candidate satisfies the configured rules. It does not guarantee future resale value, dealer performance, or suitability for every buyer.
+
+Shipping and payment fees are explicit quote inputs in this milestone. The engine does not infer free shipping or payment surcharges from dealer labels; the checkout calculator is a later milestone.
+
+## Tax handling
+
+The Kansas classifier encodes product-category treatment under K.S.A. 79-3606(mmmm) and Kansas DOR Notice 19-02. It does not hard-code a Wichita sales-tax rate. For taxable or ambiguous items, the engine withholds a complete delivered cost until a destination-specific rate/classification is supplied.
+
+Tax treatment outside Kansas is unconfigured and requires review. Confirm current primary-source law and item classification before purchase.
+
+## Evidence and counterparty handling
+
+Listing, spot and buyback timestamps are independent. Future-dated or stale observations cannot support a verified purchase determination. A missing buyback quote means the immediate liquidation gap is unknown, not zero.
+
+A marketplace intermediary remains pending until seller identity, authentication process and buyer protection are documented. A LOW complaint-risk label requires sample size, observation period, and source evidence.
+
+## Privacy boundary
+
+This package does not store an owned-asset inventory, home/storage location, account credentials, or KEEPER data. The accumulation planner calculates unspent acquisition funds against a target purchase cost; it does not record what is owned.
