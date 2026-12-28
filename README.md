@@ -15,7 +15,7 @@ This milestone provides:
 - A five-gate audit trail; no good price can override a failed integrity or counterparty gate.
 - Unit tests using Python's standard library.
 
-Live dealer ingestion, checkout automation, a historical database, a web UI, alerts, and production destination tax-rate resolution are intentionally outside this milestone.
+Live dealer ingestion, checkout automation, a historical database, a web UI, alerts, and production ZIP-based jurisdiction and tax-rate resolution are intentionally outside this milestone.
 
 ## Requirements and local use
 
@@ -40,9 +40,7 @@ Shipping and payment fees are explicit quote inputs in this milestone. The engin
 
 ## Tax handling
 
-The Kansas classifier encodes product-category treatment under K.S.A. 79-3606(mmmm) and Kansas DOR Notice 19-02. It does not hard-code a Wichita sales-tax rate. For taxable or ambiguous items, the engine withholds a complete delivered cost until a destination-specific rate/classification is supplied.
-
-Tax treatment outside Kansas is unconfigured and requires review. Confirm current primary-source law and item classification before purchase.
+The engine accepts a destination ZIP code (as a string, preserving leading zeros) and validates ZIP / ZIP+4 syntax. It contains no state-, city-, county-, or ZIP-specific tax rules. Until a ZIP-based jurisdiction resolver and current product-specific tax-data provider are configured, tax treatment remains REVIEW_REQUIRED and the engine withholds a complete delivered cost. This is intentional: SEEKER must never infer a tax rate or exemption from a hardcoded home location.
 
 ## Evidence and counterparty handling
 
