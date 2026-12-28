@@ -7,14 +7,15 @@ import webbrowser
 
 import uvicorn
 
-from .web import app
+from seeker_engine.web import app
 
 
 def main() -> None:
     """Launch SEEKER locally and open its dashboard in the default browser."""
     port = int(os.environ.get("SEEKER_PORT", "8765"))
     url = f"http://127.0.0.1:{port}"
-    threading.Timer(1.5, webbrowser.open, args=(url,)).start()
+    if os.environ.get("SEEKER_NO_BROWSER") != "1":
+        threading.Timer(1.5, webbrowser.open, args=(url,)).start()
     print("Starting SEEKER. Keep this window open while using the app.")
     print(f"Dashboard: {url}")
     print("Your saved profile stays on this computer. Close this window to stop SEEKER.")
