@@ -76,11 +76,18 @@ jobs:
         shell: pwsh
         run: |
           $env:SEEKER_NO_BROWSER = "1"
-          $process = Start-Process -FilePath "$PWD/dist/SEEKER.exe" -PassThru
+          $stdout = Join-Path $PWD "seeker.stdout.log"
+          $stderr = Join-Path $PWD "seeker.stderr.log"
+          $process = Start-Process -FilePath "$PWD/dist/SEEKER.exe" -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
           try {
             $ready = $false
+            $lastError = ""
             for ($attempt = 0; $attempt -lt 30; $attempt++) {
               Start-Sleep -Seconds 1
+              if ($process.HasExited) {
+                $lastError = "SEEKER process exited with code $($process.ExitCode)."
+                break
+              }
               try {
                 $health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/health" -TimeoutSec 2
                 if ($health.status -eq "ok" -and $health.purchasing -eq "disabled") {
@@ -89,12 +96,16 @@ jobs:
                     $ready = $true
                     break
                   }
+                  $lastError = "Dashboard returned HTTP $($home.StatusCode) or expected page content was missing."
                 }
               } catch {
-                # The bundled server may need a few seconds to initialize.
+                $lastError = $_.Exception.Message
               }
             }
             if (-not $ready) {
+              Write-Host "Last smoke-test error: $lastError"
+              if (Test-Path $stdout) { Get-Content $stdout }
+              if (Test-Path $stderr) { Get-Content $stderr }
               throw "Standalone SEEKER failed its local HTTP smoke test."
             }
           } finally {
