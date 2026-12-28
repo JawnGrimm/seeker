@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import sys
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException
@@ -16,7 +17,10 @@ import uvicorn
 
 from .strategy import ContributionSchedule, StrategyProfile, build_initial_strategy
 
-APP_DIR = Path(__file__).resolve().parent
+if getattr(sys, "frozen", False):
+    APP_DIR = Path(sys._MEIPASS) / "seeker_engine"
+else:
+    APP_DIR = Path(__file__).resolve().parent
 WEB_DIR = APP_DIR / "web"
 DEFAULT_DATA_DIR = Path.home() / ".seeker"
 
@@ -204,7 +208,7 @@ app = create_app()
 def main() -> None:
     """Start the local-only web server."""
     uvicorn.run(
-        "seeker_engine.web:app",
+        app,
         host="127.0.0.1",
         port=int(os.environ.get("SEEKER_PORT", "8765")),
         reload=False,
