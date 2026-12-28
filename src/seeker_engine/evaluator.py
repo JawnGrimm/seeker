@@ -122,8 +122,8 @@ def evaluate_listing(
     merchandise_subtotal = listing.unit_price_usd * listing.quantity
     pretax_delivered = merchandise_subtotal + listing.shipping_usd + listing.payment_fee_usd
     tax = evaluate_sales_tax(
-        state=listing.destination_state, product_class=listing.product_class,
-        taxable_base_usd=pretax_delivered, local_city=listing.destination_city,
+        postal_code=listing.destination_zip, product_class=listing.product_class,
+        taxable_base_usd=pretax_delivered,
     )
     tax_known = tax.classification == "EXEMPT" or tax.estimated_tax_usd is not None
     delivered_cost = pretax_delivered + (tax.estimated_tax_usd or Decimal("0")) if tax_known else None
@@ -272,6 +272,8 @@ def evaluate_listing(
             "shipping_usd": money(listing.shipping_usd),
             "payment_fee_usd": money(listing.payment_fee_usd),
             "pretax_delivered_usd": money(pretax_delivered),
+            "destination_zip": tax.postal_code,
+            "tax_jurisdiction": tax.jurisdiction,
             "tax_classification": tax.classification,
             "estimated_tax_rate": money(tax.estimated_tax_rate),
             "estimated_tax_usd": money(tax.estimated_tax_usd),
