@@ -38,6 +38,10 @@ A passing determination means only that a candidate satisfies the configured rul
 
 Shipping and payment fees are explicit quote inputs in this milestone. The engine does not infer free shipping or payment surcharges from dealer labels; the checkout calculator is a later milestone.
 
+The premium ceiling check uses the pre-tax acquisition premium as a conservative lower bound when destination tax is unresolved. If that lower bound already exceeds the configured ceiling, the economics gate can conclusively FAIL: tax can increase the acquisition cost, not reduce it. If the pre-tax premium is within the ceiling, the gate remains PENDING until tax is resolved; it cannot PASS on a pre-tax figure alone. The evaluation reports both `pre_tax_acquisition_premium_pct` and (only when available) `acquisition_premium_pct` for the final delivered-cost premium.
+
+Divisibility comparisons are specifically comparisons of complete delivered cost per 100g of fine metal. They reject evaluations with unresolved delivered cost rather than silently treating unknown tax as zero. Tests of the comparator use explicit simulated tax-provider results; those fixtures are not jurisdictional rules and do not add location-specific assumptions to the engine.
+
 ## Tax handling
 
 The engine accepts a destination ZIP code (as a string, preserving leading zeros) and validates ZIP / ZIP+4 syntax. It contains no state-, city-, county-, or ZIP-specific tax rules. Until a ZIP-based jurisdiction resolver and current product-specific tax-data provider are configured, tax treatment remains REVIEW_REQUIRED and the engine withholds a complete delivered cost. This is intentional: SEEKER must never infer a tax rate or exemption from a hardcoded home location.
