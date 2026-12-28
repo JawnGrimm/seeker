@@ -1,57 +1,100 @@
 # SEEKER
 
-SEEKER is a deterministic acquisition-evaluation engine for people buying and personally possessing physical precious metals.
+SEEKER is a deterministic acquisition-evaluation tool for people buying and personally possessing physical precious metals.
 
 It evaluates a candidate listing against explicit product-integrity, acquisition-economics, counterparty, liquidity/recognition, and strategic-scope rules. It is not a brokerage, trading system, portfolio tracker, dealer marketplace, or substitute for tax/legal advice.
 
-## Foundation Hardening
+## Current milestone: manual listing intake
 
-This milestone provides:
-- A Python package with separated models, tax classification, evaluation, divisibility comparison, and accumulation planning.
-- Decimal-first monetary arithmetic; floats and booleans are rejected for money/weight fields.
-- Explicit validation for quantities, product/metal combinations, timestamps, and evidence.
-- Independent listing, spot, and buyback quote timestamps.
-- Conservative determinations: WITHIN_BUYING_RULES, PENDING_VERIFICATION, or OUTSIDE_BUYING_RULES.
-- A five-gate audit trail; no good price can override a failed integrity or counterparty gate.
-- Unit tests using Python's standard library.
+SEEKER now includes a local interactive terminal workflow. It lets you enter one listing and its supporting facts, evaluates the candidate with the existing five-gate engine, and prints an audit-style report. An optional JSON report can be saved to a path you choose.
 
-Live dealer ingestion, checkout automation, a historical database, a web UI, alerts, and production ZIP-based jurisdiction and tax-rate resolution are intentionally outside this milestone.
+The workflow is intentionally manual. It does not scrape dealer websites, fetch live spot prices, access checkout, make purchases, or store an owned-asset inventory.
 
-## Requirements and local use
+## Requirements and installation
 
-Python 3.11 or newer; no runtime third-party dependencies.
+- Python 3.11 or newer.
+- No runtime third-party dependencies.
 
-\`\`\`bash
+From the repository root:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
 python -m pip install --editable .
+```
+
+If PowerShell blocks virtual-environment activation, run the environment's Python directly:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install --editable .
+```
+
+## Run SEEKER
+
+Start the interactive intake:
+
+```powershell
+seeker
+```
+
+Or, without relying on the installed console command:
+
+```powershell
+python -m seeker_engine
+```
+
+To save a machine-readable copy of the evaluation:
+
+```powershell
+seeker --output reports\candidate-001.json
+```
+
+The JSON file contains the evaluation result and entered listing facts represented by the evaluator. It is saved only to the path you specify.
+
+### What you will enter
+
+1. Product identity, product class, metal, fine weight, quantity, price, shipping, payment fee, condition, recognition tier, and inventory status.
+2. Product specification and authentication checks.
+3. Dealer identity/type, complaint evidence, terms confirmation, payment/shipping notes, and any supporting source reference.
+4. Spot price and its observation time, listing/checkout quote and its observation time, optional dealer buyback quote and its observation time.
+5. Destination ZIP or ZIP+4 and strategic-scope assessment.
+
+Use the exact facts shown by the listing, dealer, checkout, and source material. A blank optional field remains unknown. Enter zero shipping or payment fees only when the quote confirms zero. Timestamps must include a UTC offset, for example `2026-12-28T10:30:00-06:00`.
+
+### Reading the result
+
+- `WITHIN_BUYING_RULES`: every configured gate passes on the evidence available.
+- `PENDING_VERIFICATION`: no gate fails, but one or more facts remain unverified or incomplete.
+- `OUTSIDE_BUYING_RULES`: at least one hard gate fails.
+
+The report lists each of the five gates and the reasons for its status. A passing determination means only that a candidate satisfies the configured rules; it does not guarantee future resale value, dealer performance, or suitability for every buyer.
+
+## Important current limitations
+
+- **Tax is unresolved.** SEEKER accepts a destination ZIP and validates its format, but no ZIP-to-jurisdiction or current tax-data provider is configured. It does not assume a tax rate or exemption. Delivered cost and final premium remain incomplete until tax is resolved. The pre-tax premium is a lower bound: if it already exceeds the configured ceiling, the economics gate can fail; if it is below the ceiling, it cannot pass until tax is resolved.
+- **No live data.** Spot prices, dealer quotes, shipping, fees, inventory, and buyback quotes are manually entered. SEEKER does not verify those facts on the internet.
+- **No inferred checkout terms.** Shipping and payment fees are explicit inputs. The tool does not infer free shipping or surcharges from dealer labels.
+- **Buyback is optional but important.** If no current comparable buyback quote is entered, the immediate liquidation gap is reported as unknown, not zero.
+- **Evidence quality matters.** A LOW complaint-risk label requires sample size, observation period, and source evidence. Marketplace intermediaries require documented seller identity, authentication process, and buyer protection to pass.
+- **No owned-asset records.** SEEKER does not store an owned-asset inventory, home/storage location, account credentials, or KEEPER data. The accumulation planner calculates unspent acquisition funds against a target purchase cost; it does not record what is owned.
+
+## Evaluation engine
+
+The package uses Decimal-first monetary arithmetic; floats and booleans are rejected for money/weight inputs. Listing, spot, and buyback timestamps are independent. Future-dated or stale observations cannot support a verified purchase determination. A good price cannot override a failed integrity or counterparty gate.
+
+Divisibility comparisons require complete delivered cost per 100g of fine metal. They reject unresolved delivered costs rather than silently treating unknown tax as zero.
+
+## Tests
+
+Run the full standard-library test suite:
+
+```powershell
 python -m unittest discover -s tests -v
-\`\`\`
+```
 
-Money-like inputs must be Decimal, string, or integer. Floats are rejected to avoid binary floating-point drift.
+The CI matrix tests Python 3.11, 3.12, and 3.13.
 
-## Evaluation semantics
+## Future work
 
-- WITHIN_BUYING_RULES: every configured gate passes on the evidence available.
-- PENDING_VERIFICATION: no gate fails, but one or more facts remain unverified or incomplete.
-- OUTSIDE_BUYING_RULES: at least one hard gate fails.
-
-A passing determination means only that a candidate satisfies the configured rules. It does not guarantee future resale value, dealer performance, or suitability for every buyer.
-
-Shipping and payment fees are explicit quote inputs in this milestone. The engine does not infer free shipping or payment surcharges from dealer labels; the checkout calculator is a later milestone.
-
-The premium ceiling check uses the pre-tax acquisition premium as a conservative lower bound when destination tax is unresolved. If that lower bound already exceeds the configured ceiling, the economics gate can conclusively FAIL: tax can increase the acquisition cost, not reduce it. If the pre-tax premium is within the ceiling, the gate remains PENDING until tax is resolved; it cannot PASS on a pre-tax figure alone. The evaluation reports both `pre_tax_acquisition_premium_pct` and (only when available) `acquisition_premium_pct` for the final delivered-cost premium.
-
-Divisibility comparisons are specifically comparisons of complete delivered cost per 100g of fine metal. They reject evaluations with unresolved delivered cost rather than silently treating unknown tax as zero. Tests of the comparator use explicit simulated tax-provider results; those fixtures are not jurisdictional rules and do not add location-specific assumptions to the engine.
-
-## Tax handling
-
-The engine accepts a destination ZIP code (as a string, preserving leading zeros) and validates ZIP / ZIP+4 syntax. It contains no state-, city-, county-, or ZIP-specific tax rules. Until a ZIP-based jurisdiction resolver and current product-specific tax-data provider are configured, tax treatment remains REVIEW_REQUIRED and the engine withholds a complete delivered cost. This is intentional: SEEKER must never infer a tax rate or exemption from a hardcoded home location.
-
-## Evidence and counterparty handling
-
-Listing, spot and buyback timestamps are independent. Future-dated or stale observations cannot support a verified purchase determination. A missing buyback quote means the immediate liquidation gap is unknown, not zero.
-
-A marketplace intermediary remains pending until seller identity, authentication process and buyer protection are documented. A LOW complaint-risk label requires sample size, observation period, and source evidence.
-
-## Privacy boundary
-
-This package does not store an owned-asset inventory, home/storage location, account credentials, or KEEPER data. The accumulation planner calculates unspent acquisition funds against a target purchase cost; it does not record what is owned.
+A ZIP-based jurisdiction/tax provider, manual multi-listing comparison screen, saved candidate library, live dealer ingestion, checkout automation, historical database, and graphical interface are not part of this milestone.

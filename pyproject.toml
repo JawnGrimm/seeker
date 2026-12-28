@@ -12,6 +12,9 @@ license = "LicenseRef-Proprietary"
 authors = [{ name = "SEEKER contributors" }]
 dependencies = []
 
+[project.scripts]
+seeker = "seeker_engine.cli:main"
+
 [tool.setuptools]
 package-dir = { "" = "src" }
 
