@@ -268,7 +268,7 @@ class ListingCandidate:
             raise ValueError("est_ship_days must be a nonnegative integer or None.")
         if not isinstance(self.destination_zip, str):
             raise TypeError("destination_zip must be a string so leading zeros are preserved.")
-        if not re.fullmatch(r"\\d{5}(?:-\\d{4})?", self.destination_zip.strip()):
+        if not re.fullmatch(r"\d{5}(?:-\d{4})?", self.destination_zip.strip()):
             raise ValueError("destination_zip must be a 5-digit ZIP code or ZIP+4.")
         object.__setattr__(self, "destination_zip", self.destination_zip.strip())
         if not self.source_label.strip():
