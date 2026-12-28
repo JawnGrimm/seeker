@@ -1,10 +1,10 @@
 # SEEKER
 
-SEEKER is a deterministic acquisition-evaluation tool for people buying and personally possessing physical precious metals.
+SEEKER is being developed as a personal acquisition agent for individuals and families building a tangible hard-asset hoard. Its long-term purpose is to help users develop an acquisition strategy, discover and investigate opportunities, evaluate them, and make informed acquisition decisions across precious metals, gemstones, jewelry, fine metalwork, and other physical valuables.
 
-It evaluates a candidate listing against explicit product-integrity, acquisition-economics, counterparty, liquidity/recognition, and strategic-scope rules. It is not a brokerage, trading system, portfolio tracker, dealer marketplace, or substitute for tax/legal advice.
+The current runnable capability remains a deterministic precious-metals listing evaluator and manual terminal intake. The product mission and proposed local-first web architecture are documented in [the product foundation](docs/PRODUCT_FOUNDATION.md) and [the architecture plan](docs/ARCHITECTURE.md). The web interface and broad-source discovery integrations are not implemented yet.
 
-## Current milestone: manual listing intake
+## Current implemented capability: manual listing intake
 
 SEEKER now includes a local interactive terminal workflow. It lets you enter one listing and its supporting facts, evaluates the candidate with the existing five-gate engine, and prints an audit-style report. An optional JSON report can be saved to a path you choose.
 

@@ -13,16 +13,21 @@ from .models import (
 )
 from .planner import AccumulationPlanner
 from .tax import TaxRuleResult, evaluate_sales_tax
+from .strategy import ContributionSchedule, StrategyPlan, StrategyProfile, build_initial_strategy
 
 __all__ = [
     "AcquisitionRules",
     "AccumulationPlanner",
+    "ContributionSchedule",
     "DealerEvidence",
     "EvidenceReference",
     "GateResult",
     "ListingCandidate",
+    "StrategyPlan",
+    "StrategyProfile",
     "TROY_OZ_TO_G",
     "TaxRuleResult",
+    "build_initial_strategy",
     "classify_evidence_status",
     "compare_divisibility",
     "evaluate_listing",
