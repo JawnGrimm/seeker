@@ -6,38 +6,27 @@ The current first web milestone provides local browser-based onboarding, contrib
 
 ## First Expedition web application
 
-### Requirements
+### Run the standalone Windows app (no Python installation)
 
-- Python 3.11 or newer.
-- Internet access for the initial package installation.
-- No external AI account or API key is required for this milestone.
+The Windows build is a single executable. Download the **SEEKER-Windows-x64** artifact from the latest successful **Windows desktop build** workflow run, extract `SEEKER.exe` if GitHub provides it in an archive, and double-click it. SEEKER starts its local service and opens the dashboard in your default browser.
 
-### Install
+Keep the SEEKER console window open while using the app; closing it stops the local service. The server binds to `127.0.0.1` only. Your saved profile remains in `%USERPROFILE%\\.seeker\\seeker.sqlite3` between runs. No Python, PowerShell commands, PATH changes, or virtual-environment activation are required.
 
-From the repository root:
+### Build from source (developer path)
+
+Python 3.11 or newer is required. From the repository root:
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\Activate.ps1
+.\\.venv\\Scripts\\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install --editable ".[test]"
-```
-
-If PowerShell blocks virtual-environment activation, run the environment's Python directly:
-
-```powershell
-.\.venv\Scripts\python.exe -m pip install --editable ".[test]"
-```
-
-### Start the web application
-
-```powershell
 seeker-web
 ```
 
-Then open http://127.0.0.1:8765 in your browser. The server binds to the local loopback interface only; it is not exposed to the local network.
+Then open http://127.0.0.1:8765. The server is local-only and is not exposed to the local network.
 
-The SQLite database is stored in `%USERPROFILE%\.seeker\seeker.sqlite3` on Windows (or `~/.seeker/seeker.sqlite3` on other platforms). Set `SEEKER_DATA_DIR` to choose a different local data directory. Set `SEEKER_PORT` to change the port.
+The SQLite database is stored in `%USERPROFILE%\\.seeker\\seeker.sqlite3` on Windows (or `~/.seeker/seeker.sqlite3` on other platforms). Set `SEEKER_DATA_DIR` to choose a different local data directory. Set `SEEKER_PORT` to change the port.
 
 ### What works in this milestone
 
@@ -56,7 +45,7 @@ The first conversational interface is a structured onboarding experience with fr
 
 ## Existing manual precious-metals evaluator
 
-The terminal workflow remains available:
+The terminal workflow remains available to developers:
 
 ```powershell
 seeker
