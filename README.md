@@ -8,7 +8,7 @@ The current first web milestone provides local browser-based onboarding, contrib
 
 ### Run the standalone Windows app (no Python installation)
 
-The Windows build is a single executable. Download the **SEEKER-Windows-x64** artifact from the latest successful **Windows desktop build** workflow run, extract `SEEKER.exe` if GitHub provides it in an archive, and double-click it. SEEKER starts its local service and opens the dashboard in your default browser.
+The Windows build is a single executable. Download the **SEEKER-Windows-x64** artifact from the latest successful **SEEKER CI and Windows build** workflow run, then double-click `SEEKER.exe`. SEEKER starts its local service and opens the dashboard in your default browser.
 
 Keep the SEEKER console window open while using the app; closing it stops the local service. The server binds to `127.0.0.1` only. Your saved profile remains in `%USERPROFILE%\\.seeker\\seeker.sqlite3` between runs. No Python, PowerShell commands, PATH changes, or virtual-environment activation are required.
 
@@ -63,4 +63,4 @@ Run the full suite:
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions tests Python 3.11, 3.12, and 3.13.
+GitHub Actions tests Python 3.11, 3.12, and 3.13, then builds and smoke-tests the standalone Windows executable.
