@@ -1,4 +1,4 @@
-name: Foundation tests
+name: SEEKER CI and Windows build
 
 on:
   push:
@@ -8,6 +8,7 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -36,3 +37,76 @@ jobs:
 
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
+
+  windows-desktop-build:
+    name: Build and smoke-test standalone Windows app
+    runs-on: windows-latest
+    needs: unit-tests
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install SEEKER and packager
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install .
+          python -m pip install pyinstaller
+
+      - name: Build standalone Windows application
+        run: >-
+          pyinstaller --noconfirm --clean --onefile
+          --name SEEKER
+          --paths src
+          --add-data "src/seeker_engine/web/index.html;seeker_engine/web"
+          --collect-all fastapi
+          --collect-all uvicorn
+          --collect-all pydantic
+          --hidden-import uvicorn.logging
+          --hidden-import uvicorn.loops.auto
+          --hidden-import uvicorn.protocols.http.auto
+          --hidden-import uvicorn.protocols.websockets.auto
+          src/seeker_engine/desktop.py
+
+      - name: Smoke-test executable and local endpoints
+        shell: pwsh
+        run: |
+          $env:SEEKER_NO_BROWSER = "1"
+          $process = Start-Process -FilePath "$PWD/dist/SEEKER.exe" -PassThru
+          try {
+            $ready = $false
+            for ($attempt = 0; $attempt -lt 30; $attempt++) {
+              Start-Sleep -Seconds 1
+              try {
+                $health = Invoke-RestMethod -Uri "http://127.0.0.1:8765/api/health" -TimeoutSec 2
+                if ($health.status -eq "ok" -and $health.purchasing -eq "disabled") {
+                  $home = Invoke-WebRequest -Uri "http://127.0.0.1:8765/" -TimeoutSec 2
+                  if ($home.StatusCode -eq 200 -and $home.Content.Contains("Every great hoard")) {
+                    $ready = $true
+                    break
+                  }
+                }
+              } catch {
+                # The bundled server may need a few seconds to initialize.
+              }
+            }
+            if (-not $ready) {
+              throw "Standalone SEEKER failed its local HTTP smoke test."
+            }
+          } finally {
+            if ($process -and -not $process.HasExited) {
+              Stop-Process -Id $process.Id -Force
+            }
+          }
+
+      - name: Upload standalone application
+        uses: actions/upload-artifact@v4
+        with:
+          name: SEEKER-Windows-x64
+          path: dist/SEEKER.exe
+          if-no-files-found: error
+          retention-days: 30
