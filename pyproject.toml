@@ -4,20 +4,31 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "seeker-physical-acquisition-engine"
-version = "0.1.0"
-description = "Deterministic evaluation for physical precious-metal acquisitions"
+version = "0.2.0"
+description = "A local-first personal acquisition agent for tangible hard assets"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "LicenseRef-Proprietary"
 authors = [{ name = "SEEKER contributors" }]
-dependencies = []
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.30,<1",
+]
+
+[project.optional-dependencies]
+test = ["httpx>=0.27,<1"]
 
 [project.scripts]
 seeker = "seeker_engine.cli:main"
+seeker-web = "seeker_engine.web:main"
 
 [tool.setuptools]
 package-dir = { "" = "src" }
+include-package-data = true
 
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["seeker_engine*"]
+
+[tool.setuptools.package-data]
+seeker_engine = ["web/*.html"]

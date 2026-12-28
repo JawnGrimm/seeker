@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171a18">
+  <title>SEEKER — The Steward</title>
+  <style>
+    :root{color-scheme:dark;--bg:#171a18;--panel:#202622;--panel2:#252d28;--line:#3b463e;--text:#eee9dc;--muted:#aaa995;--gold:#c6a568;--gold2:#e0c58c;--green:#8ca58a;--red:#d48e78}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0%,#293329 0%,var(--bg) 52%);color:var(--text);font:15px/1.55 Georgia,serif}
+    button,input,select,textarea{font:inherit}button{cursor:pointer}.shell{max-width:1180px;margin:auto;padding:28px 24px 64px}
+    header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:20px;margin-bottom:28px}
+    .brand{display:flex;gap:14px;align-items:center}.crest{width:46px;height:46px;border:1px solid var(--gold);border-radius:12px;display:grid;place-items:center;color:var(--gold2);font-size:25px}
+    h1{font-size:25px;letter-spacing:.16em;margin:0;color:var(--gold2)}.sub{color:var(--muted);font:11px/1.4 system-ui;letter-spacing:.18em;text-transform:uppercase}
+    .status{font:12px system-ui;color:var(--green);border:1px solid #50664f;border-radius:99px;padding:7px 12px}
+    .intro{display:grid;grid-template-columns:1.2fr .8fr;gap:28px;align-items:end;margin:32px 0}
+    h2{font-size:clamp(27px,4vw,42px);font-weight:normal;line-height:1.12;margin:8px 0 14px}.intro p,.muted{color:var(--muted)}
+    .eyebrow{font:11px system-ui;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}
+    .quote{border-left:2px solid var(--gold);padding:14px 18px;background:#ffffff06;color:#d8d0bd;font-style:italic}
+    .nav{display:flex;gap:8px;flex-wrap:wrap;margin:26px 0}.nav span{border:1px solid var(--line);padding:8px 13px;border-radius:7px;color:var(--muted);font:12px system-ui}.nav span.active{border-color:var(--gold);color:var(--gold2);background:#c6a56812}
+    .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(270px,.8fr);gap:20px}
+    .panel{background:linear-gradient(145deg,#252d28ee,#1d231fee);border:1px solid var(--line);border-radius:14px;padding:23px;box-shadow:0 16px 42px #0002}
+    .panel h3{font-size:21px;font-weight:normal;margin:0 0 5px}.panel-head{margin-bottom:22px}.panel-head p{margin:0;color:var(--muted);font:13px system-ui}
+    .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}
+    label{font:12px system-ui;color:#d0c8b6}.hint{font:11px system-ui;color:var(--muted)}
+    input,select,textarea{width:100%;background:#151a17;border:1px solid #465047;border-radius:7px;padding:11px 12px;color:var(--text);outline:none}
+    input:focus,select:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:78px;resize:vertical}
+    .check-grid{display:flex;gap:8px;flex-wrap:wrap}.check{display:flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:7px;padding:7px 10px;font:12px system-ui;color:#d9d3c6}.check input{width:auto;accent-color:var(--gold)}
+    .primary{border:0;border-radius:7px;padding:12px 17px;background:linear-gradient(135deg,#d7bd83,#a8844e);color:#1b1c17;font:600 13px system-ui;letter-spacing:.03em}
+    .primary:hover{filter:brightness(1.08)}.secondary{border:1px solid var(--line);border-radius:7px;padding:10px 13px;color:var(--gold2);background:transparent;font:12px system-ui}
+    .result{display:none;margin-top:20px;border-top:1px solid var(--line);padding-top:20px}.result.show{display:block}
+    .metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.metric{background:#11171380;border:1px solid var(--line);border-radius:9px;padding:12px}.metric strong{display:block;font-size:22px;color:var(--gold2);font-weight:normal}.metric small{font:11px system-ui;color:var(--muted)}
+    .note{padding:11px 13px;background:#c6a56810;border-left:2px solid var(--gold);margin:9px 0;color:#d8d0bd;font-size:13px}
+    .side-stack{display:grid;gap:20px;align-content:start}.tile{padding:15px 0;border-top:1px solid var(--line)}.tile:first-of-type{border-top:0}.tile strong{display:block;color:var(--gold2);font-weight:normal;font-size:17px}.tile small{color:var(--muted);font:12px system-ui}
+    .disclaimer{color:var(--muted);font:11px/1.6 system-ui;margin-top:18px}.error{color:var(--red);font:13px system-ui;margin-top:12px}
+    footer{border-top:1px solid var(--line);margin-top:28px;padding-top:16px;color:var(--muted);font:11px system-ui;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+    @media(max-width:820px){.intro,.layout{grid-template-columns:1fr}.intro{gap:10px}.quote{max-width:none}}
+    @media(max-width:540px){.shell{padding:18px 14px 40px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}header{align-items:flex-start;gap:12px}.status{font-size:10px}}
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header>
+    <div class="brand"><div class="crest">♜</div><div><h1>SEEKER</h1><div class="sub">A steward for your family's hoard</div></div></div>
+    <div class="status">● LOCAL WORKSPACE</div>
+  </header>
+  <section class="intro">
+    <div><div class="eyebrow">The first expedition</div><h2>Every great hoard<br>begins somewhere.</h2><p>Tell the Steward what you're building, what resources you can commit, and what matters to you. We'll shape an acquisition strategy around your actual goals—not a preset allocation.</p></div>
+    <div class="quote">“Be disciplined, not rigid. Be prudent, not paralyzed. The line is a guide, not a master.”</div>
+  </section>
+  <nav class="nav"><span class="active">The Steward</span><span>The Expedition</span><span>The Hunt · Coming next</span><span>The Hoard · Coming next</span><span>The Ledger · Coming next</span></nav>
+  <div class="layout">
+    <main class="panel">
+      <div class="panel-head"><div class="eyebrow">Your opening conversation</div><h3>Let's get to know your objectives.</h3><p>Answer what you can. You can revise this as your plans evolve.</p></div>
+      <form id="strategy-form">
+        <div class="form-grid">
+          <div class="field"><label for="amount">Available contribution</label><input id="amount" name="amount" type="number" min="0.01" step="0.01" value="50" required><span class="hint">Amount you can set aside each interval.</span></div>
+          <div class="field"><label for="currency">Currency</label><select id="currency" name="currency"><option value="USD">USD — US Dollar</option><option value="CAD">CAD — Canadian Dollar</option><option value="GBP">GBP — Pound Sterling</option><option value="EUR">EUR — Euro</option><option value="AUD">AUD — Australian Dollar</option></select></div>
+          <div class="field"><label for="every">Every</label><input id="every" name="every" type="number" min="1" max="10000" value="2" required></div>
+          <div class="field"><label for="unit">Interval</label><select id="unit" name="unit"><option value="week">Weeks</option><option value="day">Days</option><option value="month">Months</option><option value="year">Years</option><option value="once">One-time contribution</option></select></div>
+          <div class="field full"><label for="goals">What are you hoping to accomplish?</label><textarea id="goals" name="goals" placeholder="e.g. Build a lasting family reserve, preserve purchasing power, create a legacy..."></textarea></div>
+          <div class="field full"><label>What kinds of acquisitions interest you?</label><div class="check-grid" id="categories">
+            <label class="check"><input type="checkbox" value="gold"> Gold</label><label class="check"><input type="checkbox" value="silver"> Silver</label><label class="check"><input type="checkbox" value="platinum"> Platinum</label><label class="check"><input type="checkbox" value="gemstones"> Gemstones</label><label class="check"><input type="checkbox" value="jewelry and wearables"> Jewelry & wearables</label><label class="check"><input type="checkbox" value="fine metalwork and cutlery"> Fine metalwork & cutlery</label><label class="check"><input type="checkbox" value="collectibles and artifacts"> Collectibles & artifacts</label>
+          </div></div>
+          <div class="field full"><label for="constraints">Important constraints or preferences</label><textarea id="constraints" name="constraints" placeholder="e.g. Physical possession, avoid unallocated products, only reputable sellers, maximum purchase size..."></textarea></div>
+          <div class="field full"><label for="immediate">Anything specific you're looking for right now? (Optional)</label><textarea id="immediate" name="immediate" placeholder="A gift, a particular coin, a gemstone, or simply the best next acquisition..."></textarea></div>
+          <div class="field full"><label for="collection">Existing collection context (Optional)</label><textarea id="collection" name="collection" placeholder="Describe what you already own if you'd like the strategy to take it into account."></textarea></div>
+          <div class="field full"><button class="primary" type="submit">Create my initial strategy →</button><div id="error" class="error" role="alert"></div></div>
+        </div>
+      </form>
+      <section id="result" class="result" aria-live="polite">
+        <div class="eyebrow">Your expedition brief</div><h3 id="result-title">Strategy prepared</h3>
+        <div class="metric-grid"><div class="metric"><strong id="annual">$—</strong><small>Annualized contribution capacity</small></div><div class="metric"><strong id="monthly">$—</strong><small>Monthly equivalent</small></div></div>
+        <div id="status-note" class="note"></div><h3>What comes next</h3><ul id="next-actions"></ul><h3>Operating principles</h3><ul id="operating-notes"></ul>
+        <p class="disclaimer">This is an initial planning framework, not a live market recommendation. No listings have been searched or verified, and no purchase has been made. Category allocations remain open until the Steward has enough context to make a reasoned recommendation.</p>
+      </section>
+    </main>
+    <aside class="side-stack">
+      <section class="panel"><div class="eyebrow">Your Steward</div><h3>At your service.</h3><p class="muted">The first version is focused on understanding your goals and building a sound starting plan. Research integrations and a richer conversational agent will arrive in later milestones.</p><div class="tile"><strong>Research authority</strong><small>Not connected yet</small></div><div class="tile"><strong>Purchase authority</strong><small>Disabled by design</small></div><div class="tile"><strong>Allocation</strong><small>Adaptive; no fixed percentages</small></div></section>
+      <section class="panel"><div class="eyebrow">Our compact</div><h3>How SEEKER operates</h3><div class="tile"><strong>Disciplined, not rigid</strong><small>Guidelines inform judgment; they do not replace it.</small></div><div class="tile"><strong>Evidence before confidence</strong><small>Unknowns stay visible. We do not invent certainty.</small></div><div class="tile"><strong>Waiting is a decision</strong><small>Your contribution is not a spending quota.</small></div><div class="tile"><strong>Physical wealth</strong><small>Built around tangible possessions and direct ownership.</small></div></section>
+    </aside>
+  </div>
+  <footer><span>SEEKER · First Expedition</span><span>Local-first · Research only · Purchasing disabled</span></footer>
+</div>
+<script>
+const form=document.getElementById('strategy-form');
+const errorBox=document.getElementById('error');
+const result=document.getElementById('result');
+function lines(value){return value.split(/\n|;/).map(x=>x.trim()).filter(Boolean)}
+function money(value,currency){return value===null?'—':new Intl.NumberFormat(undefined,{style:'currency',currency,maximumFractionDigits:2}).format(Number(value))}
+form.addEventListener('submit',async event=>{
+  event.preventDefault();errorBox.textContent='';
+  const data=new FormData(form);
+  const categories=[...document.querySelectorAll('#categories input:checked')].map(x=>x.value);
+  const goals=lines(String(data.get('goals')||''));
+  const constraints=lines(String(data.get('constraints')||''));
+  const payload={amount:String(data.get('amount')),currency:String(data.get('currency')),every:String(data.get('unit'))==='once'?1:Number(data.get('every')),unit:String(data.get('unit')),goals,preferred_categories:categories,constraints,immediate_objective:String(data.get('immediate')||''),existing_collection_context:String(data.get('collection')||'')};
+  try{
+    const response=await fetch('/api/strategy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+    const body=await response.json();
+    if(!response.ok)throw new Error(body.detail||'Unable to prepare the strategy.');
+    const plan=body.plan,profile=body.profile;
+    document.getElementById('result-title').textContent=plan.strategy_status==='READY_FOR_DISCOVERY'?'Your starting strategy is ready':'A little more conversation will strengthen the plan';
+    document.getElementById('annual').textContent=money(plan.annualized_contribution,profile.contribution.currency);
+    document.getElementById('monthly').textContent=money(plan.monthly_equivalent,profile.contribution.currency);
+    document.getElementById('status-note').textContent=plan.strategy_status==='READY_FOR_DISCOVERY'?'You have supplied enough initial context to begin translating your goals into category priorities. This does not mean a purchase is required.':'Your contribution schedule is saved. The Steward has identified a few areas to clarify before assigning priorities or starting research.';
+    document.getElementById('next-actions').replaceChildren(...plan.next_actions.map(x=>{const li=document.createElement('li');li.textContent=x;return li}));
+    document.getElementById('operating-notes').replaceChildren(...plan.operating_notes.map(x=>{const li=document.createElement('li');li.textContent=x;return li}));
+    result.classList.add('show');result.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }catch(error){errorBox.textContent=error.message||'Something went wrong.'}
+});
+async function restore(){
+ try{
+  const response=await fetch('/api/profile');const data=await response.json();if(!data.profile)return;
+  const p=data.profile,c=p.contribution;form.amount.value=c.amount;form.currency.value=c.currency;form.every.value=c.every;form.unit.value=c.unit;
+  document.getElementById('goals').value=(p.goals||[]).join('\n');document.getElementById('constraints').value=(p.constraints||[]).join('\n');
+  document.getElementById('immediate').value=p.immediate_objective||'';document.getElementById('collection').value=p.existing_collection_context||'';
+  document.querySelectorAll('#categories input').forEach(x=>x.checked=(p.preferred_categories||[]).includes(x.value));
+ }catch(_){/* The page remains usable if profile restoration is unavailable. */}
+}
+restore();
+</script>
+</body>
+</html>
