@@ -24,7 +24,7 @@ DEFAULT_DATA_DIR = Path.home() / ".seeker"
 class StrategyRequest(BaseModel):
     amount: str = Field(min_length=1, max_length=32)
     currency: str = Field(default="USD", pattern=r"^[A-Z]{3}$")
-    every: int = Field(default=2, ge=1, le=10000)
+    every: int = Field(default=1, ge=1, le=10000)
     unit: Literal["day", "week", "month", "year", "once"] = "week"
     goals: list[str] = Field(default_factory=list, max_length=20)
     preferred_categories: list[str] = Field(default_factory=list, max_length=20)
